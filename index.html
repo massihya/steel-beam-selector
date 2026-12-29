@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steel Beam Selector — CSA S16 W-shape selection for students</title>
+<meta name="description" content="Free steel beam selection tool for students: checks all 283 Canadian W-shape sections per CSA S16, with every calculation step shown.">
+<style>
+:root{--ink:#17202a;--muted:#5b6b7a;--line:#d8e0e7;--bg:#f4f7f9;--card:#fff;--accent:#0b5cad;--good:#137547;--warn:#9a6700;--bad:#b3261e}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+header{background:#102a43;color:#fff;padding:28px 16px}header .wrap,main{max-width:1080px;margin:0 auto}
+h1{margin:0 0 6px;font-size:clamp(26px,5vw,40px)}header p{margin:0;color:#cfe0ee;max-width:760px}
+main{padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 16px;box-shadow:0 1px 3px rgba(16,42,67,.06)}
+h2{margin:0 0 12px;font-size:20px}h3{margin:18px 0 8px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted)}label span{font-weight:400}
+input,select{width:100%;margin-top:4px;padding:10px;border:1px solid #b9c6d2;border-radius:8px;font-size:16px;background:#fff;color:var(--ink)}
+button{border:0;border-radius:9px;padding:11px 16px;font-size:15px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff}
+button.secondary{background:#e7eef5;color:#102a43}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{color:var(--muted);font-size:14px}.error{color:var(--bad);font-weight:700}.ok{color:var(--good);font-weight:700}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child,th:nth-child(4),td:nth-child(4),th:nth-child(5),td:nth-child(5){text-align:left}
+th{background:#eef3f7}.util-good{color:var(--good);font-weight:700}.util-warn{color:var(--warn);font-weight:700}
+details{margin-top:12px}summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{background:#eef3f7;border-radius:10px;padding:12px}.kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:var(--muted)}
+footer{max-width:1080px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font-size:14px}
+@media(max-width:560px){.card{padding:14px}table{min-width:640px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Steel Beam Selector</h1>
+<p>Simply supported beam, full-span uniform load, strong-axis bending. All 283 Canadian W-shapes checked live per CSA S16 — section class, Mr, Vr, unbraced length and deflection, with the governing check shown.</p>
+</div></header>
+<main>
+<section class="card">
+<h2>1. Geometry, loads &amp; bracing</h2>
+<div class="grid">
+<label>Beam span <span>(m)</span><input id="span" type="number" step="any" value="6.25"></label>
+<label>Left joist span <span>(m, 0 if none)</span><input id="leftJoist" type="number" step="any" value="0"></label>
+<label>Right joist span <span>(m, 0 if none)</span><input id="rightJoist" type="number" step="any" value="0"></label>
+<label>Dead area load <span>(kPa)</span><input id="deadArea" type="number" step="any" value="0"></label>
+<label>Variable area load <span>(kPa, floor live or snow)</span><input id="varArea" type="number" step="any" value="0"></label>
+<label>Additional dead UDL <span>(kN/m, unfactored)</span><input id="addDead" type="number" step="any" value="12.3"></label>
+<label>Additional variable UDL <span>(kN/m, unfactored)</span><input id="addVar" type="number" step="any" value="17.4"></label>
+<label>Beam self-weight<select id="selfWeight"><option>Within loads</option><option>Add by section</option></select></label>
+<label>Compression-flange bracing<select id="bracing"><option>End supports</option><option>Continuous</option><option>At spacing</option></select></label>
+<label>Brace spacing Lb <span>(mm, At spacing only)</span><input id="braceSpacing" type="number" step="any" placeholder="e.g. 1500"></label>
+<label>Moment gradient ω2<select id="omega2"><option>Conservative (1.00)</option><option>UDL between supports (1.13)</option></select></label>
+</div>
+<h3>2. Limits &amp; deflection <span class="note">(leave limits blank to ignore)</span></h3>
+<div class="grid">
+<label>Maximum actual depth <span>(mm)</span><input id="maxDepth" type="number" step="any" value="259"></label>
+<label>Maximum flange width <span>(mm)</span><input id="maxWidth" type="number" step="any"></label>
+<label>Maximum nominal mass <span>(kg/m)</span><input id="maxMass" type="number" step="any"></label>
+<label>Exclude section 1<input id="exclude1" list="sectionList" placeholder="e.g. W250x80"></label>
+<label>Exclude section 2<input id="exclude2" list="sectionList"></label>
+<label>Exclude section 3<input id="exclude3" list="sectionList"></label>
+<label>Variable-load deflection limit L /<input id="varDeflLimit" type="number" step="any" value="360"></label>
+<label>Total-load deflection limit L /<input id="totalDeflLimit" type="number" step="any" value="240"></label>
+<label>Absolute total deflection cap <span>(mm, blank = none)</span><input id="deflCap" type="number" step="any"></label>
+<label>Deflection rounding<select id="deflRounding"><option>Whole mm</option><option>Exact</option></select></label>
+</div>
+<datalist id="sectionList"></datalist>
+<details><summary>Design constants (advanced)</summary>
+<div class="grid" style="margin-top:12px">
+<label>Yield strength Fy <span>(MPa)</span><input id="Fy" type="number" step="any" value="345"></label>
+<label>Elastic modulus E <span>(MPa)</span><input id="E" type="number" step="any" value="200000"></label>
+<label>Shear modulus G <span>(MPa)</span><input id="G" type="number" step="any" value="77000"></label>
+<label>Resistance factor φ<input id="phi" type="number" step="any" value="0.9"></label>
+<label>Gravity g <span>(m/s²)</span><input id="g" type="number" step="any" value="9.81"></label>
+<label>Shear buckling coefficient kv<input id="kv" type="number" step="any" value="5.34"></label>
+</div></details>
+<p class="row" style="margin-top:16px"><button id="run" type="button">Select beam</button>
+<button class="secondary" type="button" data-preset="workbook">Workbook example</button>
+<button class="secondary" type="button" data-preset="light">Light example</button>
+<button class="secondary" type="button" data-preset="heavy">Heavy example</button>
+<button class="secondary" type="button" data-preset="deflection">Deflection example</button></p>
+<p id="message" role="status"></p>
+</section>
+
+<section class="card" id="resultsCard">
+<h2>3. Results</h2>
+<div class="kpis" id="kpis"></div>
+<div id="results"></div>
+<h3>Check one section in full</h3>
+<div class="row"><input id="checkSection" list="sectionList" placeholder="Blank = lightest passing" style="max-width:280px">
+<button class="secondary" id="checkBtn" type="button">Check section</button></div>
+<div id="detail"></div>
+</section>
+
+<section class="card">
+<h2>Method, in plain language</h2>
+<ul>
+<li>Tributary width = (left + right joist span) / 2. Dead load D and variable load Q combine area loads over that width with any added line loads; beam self-weight is added per section only if you choose “Add by section”.</li>
+<li>Factored load wf = max(1.4D, 1.25D + 1.5Q). For a simple span under full-span UDL, Mf = wf·L²/8 and Vf = wf·L/2.</li>
+<li>Section class follows CSA S16 Table 2 using flange b/(2t) and web h/w with h = d − 2t. Class 4 shapes are flagged for a manual check, not designed here.</li>
+<li>Bending resistance Mr follows CSA S16 Cl. 13.5/13.6(a) at the exact unbraced length Lb, including lateral-torsional buckling through Mu. ω2 = 1.13 is applied only when bracing is at the end supports, matching the workbook.</li>
+<li>Shear resistance Vr follows Cl. 13.4.1.1 for an unstiffened web. Deflection uses δ = 5wL⁴/(384EI<sub>x</sub>) for variable load alone and for total service load.</li>
+<li>Ranking matches the workbook: lightest passing, lightest among sections printed bold in the CISC selection table (an availability hint, not a guarantee), and shallowest passing. Depth, width, mass and exclusion limits are applied before ranking, so “lightest” is the lightest within your limits.</li>
+</ul>
+<p class="note"><strong>Scope:</strong> strong-axis bending, simple span, full-span UDL, load applied through the shear centre or to a restrained flange. Not checked: web bearing/crippling, point loads, vibration, torsion, connections, composite action, continuous spans, fire, or other load combinations.</p>
+<p class="note"><strong>Learning tool:</strong> for coursework and preliminary sizing only. Verify the code edition and details before construction; this does not replace a licensed engineer’s design. Price and stock need a supplier quote.</p>
+</section>
+</main>
+<footer>Built by Massih Yawar, Architectural Engineering Technician student at NSCC, Halifax. Free and open source (MIT). The Excel workbook in this repository contains the same logic with every step visible.</footer>
+
+<script>
+"use strict";
+/* Section data extracted from Steel_Beam_Selector_v2.xlsx, "W data" sheet.
+   Columns: [name, mass kg/m, depth d mm, flange b mm, flange t mm, web w mm,
+             Ix 10^6 mm^4, Sx 10^3 mm^3, Zx 10^3 mm^3, Iy 10^6 mm^4,
+             J 10^3 mm^4, Cw 10^9 mm^6, style in CISC selection table] */
+const SECTIONS = [["W1100x499",499,1118,405,45,26,12900,23100,26600,500,31100,144000,"Not in table"],["W1100x433",433,1108,402,40,22,11300,20300,23200,434,21200,124000,"Not in table"],["W1100x390",390,1100,400,36,20,10100,18300,20800,385,15600,109000,"Not in table"],["W1100x343",343,1090,400,31,18,8670,15900,18100,331,10300,92900,"Not in table"],["W1000x976",976,1108,428,89.9,50,23500,42400,50300,1190,244000,307000,"Not in table"],["W1000x883",883,1092,424,82,45.5,21000,38400,45300,1050,185000,268000,"Not in table"],["W1000x748",748,1068,417,70,39,17300,32400,37900,851,116000,212000,"Not in table"],["W1000x642",642,1048,412,60,34,14500,27700,32100,703,73800,172000,"Not in table"],["W1000x591",591,1040,409,55.9,31,13300,25600,29500,640,59000,155000,"Not in table"],["W1000x554",554,1032,408,52,29.5,12300,23900,27500,591,48300,142000,"Not in table"],["W1000x539",539,1030,407,51.1,28.4,12000,23400,26800,576,45300,138000,"Not in table"],["W1000x483",483,1020,404,46,25.4,10700,20900,23900,507,33100,120000,"Not in table"],["W1000x443",443,1012,402,41.9,23.6,9670,19100,21800,455,25400,107000,"Not in table"],["W1000x412",412,1008,402,40,21.1,9100,18100,20500,434,21400,102000,"Not in table"],["W1000x371",371,1000,400,36.1,19,8140,16300,18400,386,15900,89600,"Not in table"],["W1000x321",321,990,400,31,16.5,6960,14100,15800,331,10300,76100,"Not in table"],["W1000x296",296,982,400,27.1,16.5,6200,12600,14300,290,7640,66000,"Not in table"],["W1000x584",584,1056,314,64,36,12500,23600,28000,334,71500,82200,"Not in table"],["W1000x494",494,1036,309,54,31,10300,19800,23400,268,44000,64700,"Not in table"],["W1000x486",486,1036,308,54.1,30,10200,19700,23200,266,42900,64100,"Not in table"],["W1000x438",438,1026,305,49,26.9,9090,17700,20700,234,31800,55700,"Not in table"],["W1000x415",415,1020,304,46,26,8530,16700,19600,217,27000,51500,"Not in table"],["W1000x393",393,1016,303,43.9,24.4,8080,15900,18500,205,23300,48400,"Not in table"],["W1000x350",350,1008,302,40,21.1,7230,14300,16600,185,17200,43200,"Not in table"],["W1000x314",314,1000,300,35.9,19.1,6440,12900,14900,162,12600,37700,"Not in table"],["W1000x272",272,990,300,31,16.5,5540,11200,12800,140,8350,32200,"Not in table"],["W1000x249",249,980,300,26,16.5,4810,9820,11300,118,5820,26700,"Bold"],["W1000x222",222,970,300,21.1,16,4080,8410,9800,95.4,3900,21500,"Bold"],["W920x1377",1377,1093,473,115.1,76.7,30300,55500,67600,2060,596000,493000,"Not in table"],["W920x1269",1269,1093,461,115.1,64,29000,53000,63900,1900,514000,454000,"Not in table"],["W920x1194",1194,1081,457,109,60.5,26900,49800,59800,1750,435000,413000,"Not in table"],["W920x1077",1077,1061,451,99.1,55,23800,44800,53400,1530,326000,353000,"Not in table"],["W920x970",970,1043,446,89.9,50,21000,40300,47700,1340,243000,304000,"Not in table"],["W920x787",787,1011,437,73.9,40.9,16500,32600,38000,1030,134000,227000,"Not in table"],["W920x725",725,999,434,68.1,38.1,14900,29900,34700,932,106000,202000,"Not in table"],["W920x656",656,987,431,62,34.5,13400,27100,31300,830,79500,178000,"Not in table"],["W920x588",588,975,427,55.9,31,11800,24200,27800,728,58100,154000,"Not in table"],["W920x537",537,965,425,51.1,28.4,10700,22100,25300,656,44500,137000,"Not in table"],["W920x491",491,957,422,47,25.9,9660,20200,23000,590,34400,122000,"Not in table"],["W920x449",449,948,423,42.7,24,8750,18500,20900,540,26300,111000,"Not in table"],["W920x420",420,943,422,39.9,22.5,8130,17300,19500,501,21500,102000,"Not in table"],["W920x390",390,936,420,36.6,21.3,7420,15800,17900,453,16900,91500,"Not in table"],["W920x368",368,931,419,34.3,20.3,6920,14900,16800,421,14100,84700,"Not in table"],["W920x344",344,927,418,32,19.3,6450,13900,15700,390,11600,78100,"Not in table"],["W920x381",381,951,310,43.9,24.4,6960,14600,17000,219,21800,45100,"Not in table"],["W920x345",345,943,308,39.9,22.1,6250,13300,15300,195,16400,39800,"Not in table"],["W920x313",313,932,309,34.5,21.1,5480,11800,13600,170,11500,34300,"Not in table"],["W920x289",289,927,308,32,19.4,5040,10900,12500,156,9160,31300,"Not in table"],["W920x271",271,923,307,30,18.4,4710,10200,11800,145,7630,28900,"Not in table"],["W920x253",253,919,306,27.9,17.3,4370,9510,10900,134,6210,26500,"Standard"],["W920x238",238,915,305,25.9,16.5,4060,8870,10200,123,5100,24300,"Bold"],["W920x223",223,911,304,23.9,15.9,3760,8260,9520,112,4180,22100,"Standard"],["W920x201",201,903,304,20.1,15.2,3250,7190,8340,94.4,2880,18400,"Bold"],["W840x576",576,913,411,57.9,32,10100,22200,25600,672,61700,123000,"Not in table"],["W840x527",527,903,409,53.1,29.5,9150,20300,23300,607,47800,110000,"Not in table"],["W840x473",473,893,406,48,26.4,8130,18200,20800,537,35100,95800,"Not in table"],["W840x433",433,885,404,43.9,24.4,7360,16600,18900,484,27000,85500,"Not in table"],["W840x392",392,877,401,39.9,22.1,6600,15000,17000,430,20300,75300,"Not in table"],["W840x359",359,868,403,35.6,21.1,5920,13600,15400,389,15100,67400,"Not in table"],["W840x329",329,862,401,32.4,19.7,5360,12400,14000,349,11600,60000,"Not in table"],["W840x299",299,855,400,29.2,18.2,4800,11200,12700,312,8660,53200,"Not in table"],["W840x251",251,859,292,31,17,3860,9000,10300,129,7350,22100,"Standard"],["W840x226",226,851,294,26.8,16.1,3400,7990,9160,114,5140,19300,"Standard"],["W840x210",210,846,293,24.4,15.4,3110,7340,8430,103,4050,17300,"Bold"],["W840x193",193,840,292,21.7,14.7,2780,6630,7620,90.3,3050,15100,"Bold"],["W840x176",176,835,292,18.8,14,2460,5900,6810,78.2,2220,13000,"Bold"],["W760x582",582,843,396,62,34.5,8620,20400,23800,644,72200,98300,"Not in table"],["W760x531",531,833,393,56.9,31.5,7770,18600,21600,578,55600,87000,"Not in table"],["W760x484",484,823,390,52.1,29,6990,17000,19500,517,42800,76800,"Not in table"],["W760x434",434,813,387,47,25.9,6190,15200,17400,455,31300,66800,"Not in table"],["W760x389",389,803,385,41.9,23.6,5450,13600,15500,399,22500,57800,"Not in table"],["W760x350",350,795,382,38.1,21.1,4870,12200,13900,355,16800,50800,"Not in table"],["W760x314",314,786,384,33.4,19.7,4290,10900,12300,316,11800,44700,"Not in table"],["W760x284",284,779,382,30.1,18,3830,9820,11100,280,8750,39300,"Standard"],["W760x257",257,773,381,27.1,16.6,3430,8880,9970,250,6510,34800,"Standard"],["W760x220",220,779,266,30,16.5,2780,7140,8190,94.4,6050,13200,"Standard"],["W760x196",196,770,268,25.4,15.6,2400,6240,7170,81.7,4040,11300,"Standard"],["W760x185",185,766,267,23.6,14.9,2230,5820,6690,75.1,3330,10300,"Standard"],["W760x173",173,762,267,21.6,14.4,2060,5400,6210,68.7,2690,9420,"Bold"],["W760x161",161,758,266,19.3,13.8,1860,4900,5660,60.7,2070,8280,"Bold"],["W760x147",147,753,265,17,13.2,1660,4410,5100,52.9,1560,7160,"Bold"],["W760x134",134,750,264,15.5,11.9,1500,4010,4630,47.7,1180,6430,"Bold"],["W690x802",802,826,387,89.9,50,10600,25700,30900,875,203000,119000,"Not in table"],["W690x548",548,772,372,63,35.1,6730,17400,20400,543,70700,68200,"Not in table"],["W690x500",500,762,369,57.9,32,6060,15900,18500,487,54600,60300,"Not in table"],["W690x457",457,752,367,53.1,29.5,5470,14500,16800,439,42300,53600,"Not in table"],["W690x419",419,744,364,49,26.9,4950,13300,15300,395,33000,47700,"Not in table"],["W690x384",384,736,362,45,24.9,4490,12200,14000,357,25700,42600,"Not in table"],["W690x350",350,728,360,40.9,23.1,4030,11100,12600,319,19500,37600,"Not in table"],["W690x323",323,722,359,38.1,21.1,3710,10300,11700,294,15700,34400,"Not in table"],["W690x289",289,714,356,34,19,3260,9140,10300,256,11200,29600,"Standard"],["W690x265",265,706,358,30.2,18.4,2920,8270,9330,231,8340,26400,"Standard"],["W690x240",240,701,356,27.4,16.8,2630,7490,8430,206,6270,23400,"Standard"],["W690x217",217,695,355,24.8,15.4,2360,6790,7610,185,4720,20800,"Standard"],["W690x192",192,702,254,27.9,15.5,1980,5640,6460,76.4,4610,8680,"Standard"],["W690x170",170,693,256,23.6,14.5,1700,4900,5620,66.2,3040,7410,"Standard"],["W690x152",152,688,254,21.1,13.1,1510,4380,5000,57.8,2200,6420,"Standard"],["W690x140",140,684,254,18.9,12.4,1360,3980,4550,51.7,1670,5720,"Standard"],["W690x125",125,678,253,16.3,11.7,1180,3500,4010,44.1,1170,4830,"Bold"],["W610x551",551,711,347,69.1,38.6,5570,15700,18600,484,83800,49900,"Not in table"],["W610x498",498,699,343,63,35.1,4950,14200,16700,426,63200,43100,"Not in table"],["W610x455",455,689,340,57.9,32,4440,12900,15100,381,48800,37900,"Not in table"],["W610x415",415,679,338,53.1,29.5,4000,11800,13700,343,37700,33600,"Not in table"],["W610x372",372,669,335,48,26.4,3530,10600,12200,302,27700,29100,"Not in table"],["W610x341",341,661,333,43.9,24.4,3180,9630,11100,271,21300,25800,"Standard"],["W610x307",307,653,330,39.9,22.1,2840,8690,9930,240,15900,22500,"Standard"],["W610x285",285,647,329,37.1,20.6,2610,8060,9170,221,12800,20500,"Standard"],["W610x262",262,641,327,34,19,2360,7360,8350,198,9900,18300,"Standard"],["W610x241",241,635,329,31,17.9,2150,6780,7670,184,7700,16800,"Standard"],["W610x217",217,628,328,27.7,16.5,1910,6070,6850,163,5600,14700,"Standard"],["W610x195",195,622,327,24.4,15.4,1680,5400,6070,142,3970,12700,"Standard"],["W610x174",174,616,325,21.6,14,1470,4780,5360,124,2800,10900,"Standard"],["W610x155",155,611,324,19,12.7,1290,4220,4730,108,1950,9450,"Standard"],["W610x153",153,623,229,24.9,14,1250,4020,4600,50,2950,4470,"Standard"],["W610x140",140,617,230,22.2,13.1,1120,3630,4150,45.1,2180,3990,"Standard"],["W610x125",125,612,229,19.6,11.9,985,3220,3670,39.3,1540,3450,"Standard"],["W610x113",113,608,228,17.3,11.2,875,2880,3290,34.3,1120,2990,"Bold"],["W610x101",101,603,228,14.9,10.5,764,2530,2900,29.5,781,2550,"Bold"],["W610x92",92,603,179,15,10.9,646,2140,2510,14.4,710,1250,"Bold"],["W610x82",82,599,178,12.8,10,560,1870,2200,12.1,488,1040,"Bold"],["W530x409",409,613,327,55.6,31,3170,10300,12100,325,41300,25300,"Not in table"],["W530x369",369,603,324,50.5,27.9,2810,9310,10800,287,30800,21900,"Standard"],["W530x332",332,593,322,45.5,25.4,2480,8350,9660,254,22600,19000,"Standard"],["W530x300",300,585,319,41.4,23.1,2210,7550,8670,225,17000,16600,"Standard"],["W530x272",272,577,317,37.6,21.1,1970,6820,7790,200,12800,14600,"Standard"],["W530x248",248,571,315,34.5,19,1770,6220,7060,180,9770,13000,"Standard"],["W530x219",219,560,318,29.2,18.3,1510,5390,6110,157,6420,11000,"Standard"],["W530x196",196,554,316,26.3,16.5,1340,4840,5460,139,4700,9640,"Standard"],["W530x182",182,551,315,24.4,15.2,1240,4480,5040,127,3740,8820,"Standard"],["W530x165",165,546,313,22.2,14,1110,4060,4550,114,2830,7790,"Standard"],["W530x150",150,543,312,20.3,12.7,1010,3710,4150,103,2160,7030,"Standard"],["W530x138",138,549,214,23.6,14.7,861,3140,3610,38.7,2500,2670,"Standard"],["W530x123",123,544,212,21.2,13.1,761,2800,3210,33.8,1800,2310,"Standard"],["W530x109",109,539,211,18.8,11.6,667,2480,2830,29.5,1260,2000,"Standard"],["W530x101",101,537,210,17.4,10.9,617,2300,2620,26.9,1020,1820,"Standard"],["W530x92",92,533,209,15.6,10.2,552,2070,2360,23.8,762,1590,"Standard"],["W530x82",82,528,209,13.3,9.5,477,1810,2060,20.3,518,1340,"Standard"],["W530x72",72,524,207,10.9,9,401,1530,1760,16.2,338,1060,"Standard"],["W530x85",85,535,166,16.5,10.3,485,1810,2100,12.6,737,849,"Standard"],["W530x74",74,529,166,13.6,9.7,411,1550,1810,10.4,480,692,"Bold"],["W530x66",66,525,165,11.4,8.9,351,1340,1560,8.57,320,565,"Bold"],["W460x464",464,567,305,69.6,38.6,2900,10200,12400,331,73100,20500,"Not in table"],["W460x421",421,555,302,63.5,35.6,2570,9250,11100,293,55700,17700,"Standard"],["W460x384",384,545,299,58.4,32.5,2290,8420,10000,261,42700,15500,"Standard"],["W460x349",349,535,296,53.6,29.5,2040,7640,9010,233,32800,13500,"Standard"],["W460x315",315,525,293,48.5,26.9,1800,6850,8020,204,24300,11600,"Standard"],["W460x286",286,517,291,44.4,24.4,1610,6230,7240,183,18600,10200,"Standard"],["W460x260",260,509,289,40.4,22.6,1440,5650,6530,163,14100,8950,"Standard"],["W460x235",235,501,287,36.6,20.6,1270,5080,5840,145,10500,7790,"Standard"],["W460x213",213,495,285,33.5,18.5,1140,4620,5270,129,7970,6890,"Standard"],["W460x193",193,489,283,30.5,17,1020,4190,4750,115,6030,6060,"Standard"],["W460x177",177,482,286,26.9,16.6,910,3780,4280,105,4400,5440,"Standard"],["W460x158",158,476,284,23.9,15,796,3350,3770,91.4,3110,4670,"Standard"],["W460x144",144,472,283,22.1,13.6,726,3080,3450,83.6,2440,4230,"Standard"],["W460x128",128,467,282,19.6,12.2,637,2730,3050,73.3,1710,3670,"Standard"],["W460x113",113,463,280,17.3,10.8,556,2400,2670,63.3,1180,3150,"Standard"],["W460x106",106,469,194,20.6,12.6,488,2080,2390,25.1,1460,1260,"Standard"],["W460x97",97,466,193,19,11.4,445,1910,2180,22.8,1130,1140,"Standard"],["W460x89",89,463,192,17.7,10.5,409,1770,2010,20.9,905,1040,"Standard"],["W460x82",82,460,191,16,9.9,370,1610,1830,18.6,690,918,"Standard"],["W460x74",74,457,190,14.5,9,332,1460,1650,16.6,516,813,"Standard"],["W460x68",68,459,154,15.4,9.1,297,1290,1490,9.4,508,463,"Standard"],["W460x60",60,455,153,13.3,8,255,1120,1280,7.96,334,388,"Bold"],["W460x52",52,450,152,10.8,7.6,212,942,1090,6.34,209,306,"Bold"],["W410x149",149,431,265,25,14.9,618,2870,3250,77.7,3210,3200,"Standard"],["W410x132",132,425,263,22.2,13.3,538,2530,2850,67.4,2250,2730,"Standard"],["W410x114",114,420,261,19.3,11.6,461,2200,2460,57.2,1480,2300,"Standard"],["W410x100",100,415,260,16.9,10,398,1920,2130,49.5,993,1960,"Standard"],["W410x85",85,417,181,18.2,10.9,315,1510,1720,18,924,717,"Standard"],["W410x74",74,413,180,16,9.7,275,1330,1510,15.6,636,614,"Standard"],["W410x67",67,410,179,14.4,8.8,245,1200,1360,13.8,468,540,"Standard"],["W410x60",60,407,178,12.8,7.7,216,1060,1190,12,327,468,"Standard"],["W410x54",54,403,177,10.9,7.5,186,923,1050,10.1,225,388,"Standard"],["W410x46",46,403,140,11.2,7,156,772,884,5.14,192,197,"Bold"],["W410x39",39,399,140,8.8,6.4,126,634,730,4.04,110,154,"Bold"],["W360x1299",1299,600,476,140,100,7550,25200,33200,2540,944000,135000,"Not in table"],["W360x1202",1202,580,471,130,95,6640,22900,30000,2290,762000,116000,"Not in table"],["W360x1086",1086,569,454,125,78,5960,20900,27200,1960,605000,96700,"Not in table"],["W360x990",990,550,448,115,71.9,5190,18900,24300,1730,469000,82000,"Not in table"],["W360x900",900,531,442,106,65.9,4500,17000,21600,1530,364000,69200,"Not in table"],["W360x818",818,514,437,97,60.5,3920,15300,19300,1360,278000,58900,"Not in table"],["W360x744",744,498,432,88.9,55.6,3420,13700,17200,1200,214000,50200,"Not in table"],["W360x677",677,483,428,81.5,51.2,2990,12400,15300,1070,164000,43100,"Not in table"],["W360x634",634,474,424,77.1,47.6,2740,11600,14200,983,138000,38700,"Not in table"],["W360x592",592,465,421,72.3,45,2500,10800,13100,902,114000,34800,"Not in table"],["W360x551",551,455,418,67.6,42,2260,9940,12100,825,92500,31000,"Not in table"],["W360x509",509,446,416,62.7,39.1,2050,9170,11000,754,73900,27700,"Not in table"],["W360x463",463,435,412,57.4,35.8,1800,8280,9880,670,56500,23900,"Not in table"],["W360x421",421,425,409,52.6,32.8,1600,7510,8880,601,43400,20800,"Not in table"],["W360x382",382,416,406,48,29.8,1410,6790,7960,536,32800,18200,"Not in table"],["W360x347",347,407,404,43.7,27.2,1250,6140,7140,481,24800,15900,"Not in table"],["W360x314",314,399,401,39.6,24.9,1100,5530,6370,426,18500,13800,"Not in table"],["W360x287",287,393,399,36.6,22.6,997,5070,5810,388,14500,12300,"Not in table"],["W360x262",262,387,398,33.3,21.1,894,4620,5260,350,11000,11000,"Not in table"],["W360x237",237,380,395,30.2,18.9,788,4150,4690,310,8180,9500,"Not in table"],["W360x216",216,375,394,27.7,17.3,711,3790,4260,283,6320,8520,"Not in table"],["W360x196",196,372,374,26.2,16.4,636,3420,3840,229,5130,6830,"Not in table"],["W360x179",179,368,373,23.9,15,574,3120,3480,207,3910,6120,"Not in table"],["W360x162",162,364,371,21.8,13.3,515,2830,3140,186,2940,5430,"Standard"],["W360x147",147,360,370,19.8,12.3,463,2570,2840,167,2230,4840,"Standard"],["W360x134",134,356,369,18,11.2,415,2330,2560,151,1680,4310,"Standard"],["W360x122",122,363,257,21.7,13,365,2010,2270,61.5,2110,1790,"Standard"],["W360x110",110,360,256,19.9,11.4,331,1840,2060,55.7,1600,1610,"Standard"],["W360x101",101,357,255,18.3,10.5,301,1690,1880,50.6,1250,1450,"Standard"],["W360x91",91,353,254,16.4,9.5,267,1510,1680,44.8,914,1270,"Standard"],["W360x79",79,354,205,16.8,9.4,226,1280,1430,24.2,811,687,"Standard"],["W360x72",72,350,204,15.1,8.6,201,1150,1280,21.4,601,600,"Standard"],["W360x64",64,347,203,13.5,7.7,178,1030,1140,18.8,436,524,"Standard"],["W360x57",57,358,172,13.1,7.9,160,896,1010,11.1,333,331,"Standard"],["W360x51",51,355,171,11.6,7.2,141,796,893,9.68,237,285,"Bold"],["W360x45",45,352,171,9.8,6.9,122,691,778,8.18,159,239,"Bold"],["W360x39",39,353,128,10.7,6.5,102,580,662,3.75,150,110,"Standard"],["W360x33",33,349,127,8.5,5.8,82.6,473,541,2.91,85.3,84.3,"Bold"],["W310x500",500,427,340,75.1,45.1,1690,7910,9880,494,101000,15300,"Not in table"],["W310x454",454,415,336,68.7,41.3,1480,7130,8820,436,77200,13100,"Not in table"],["W310x415",415,403,334,62.7,38.9,1300,6450,7900,391,59500,11300,"Not in table"],["W310x375",375,391,330,57.2,35.4,1130,5770,7000,344,44900,9570,"Not in table"],["W310x342",342,382,328,52.6,32.6,1010,5260,6330,310,34900,8420,"Not in table"],["W310x313",313,374,325,48.3,30,896,4790,5720,277,27000,7350,"Not in table"],["W310x283",283,365,322,44.1,26.9,787,4310,5100,246,20300,6330,"Not in table"],["W310x253",253,356,319,39.6,24.4,682,3830,4490,215,14800,5370,"Not in table"],["W310x226",226,348,317,35.6,22.1,596,3420,3970,189,10800,4620,"Not in table"],["W310x202",202,341,315,31.8,20.1,520,3050,3510,166,7730,3960,"Not in table"],["W310x179",179,333,313,28.1,18,445,2670,3050,144,5370,3340,"Not in table"],["W310x158",158,327,310,25.1,15.5,386,2360,2670,125,3770,2840,"Not in table"],["W310x143",143,323,309,22.9,14,348,2150,2420,113,2860,2540,"Not in table"],["W310x129",129,318,308,20.6,13.1,308,1940,2160,100,2130,2220,"Standard"],["W310x118",118,314,307,18.7,11.9,275,1750,1950,90.2,1600,1970,"Standard"],["W310x107",107,311,306,17,10.9,248,1590,1760,81.2,1210,1760,"Standard"],["W310x97",97,308,305,15.4,9.9,222,1440,1590,72.9,909,1560,"Standard"],["W310x86",86,310,254,16.3,9.1,198,1280,1420,44.5,874,961,"Standard"],["W310x79",79,306,254,14.6,8.8,177,1150,1280,39.9,655,847,"Standard"],["W310x74",74,310,205,16.3,9.4,164,1060,1180,23.4,718,505,"Standard"],["W310x67",67,306,204,14.6,8.5,144,942,1050,20.7,522,439,"Standard"],["W310x60",60,303,203,13.1,7.5,128,842,933,18.3,378,384,"Standard"],["W310x52",52,317,167,13.2,7.6,118,747,837,10.3,308,237,"Standard"],["W310x45",45,313,166,11.2,6.6,99.2,634,708,8.55,191,195,"Standard"],["W310x39",39,310,165,9.7,5.8,85.1,549,610,7.27,126,164,"Standard"],["W310x33",33,313,102,10.8,6.6,65,415,480,1.92,122,43.8,"Standard"],["W310x28",28,309,102,8.9,6,54.3,351,407,1.58,75.7,35.6,"Bold"],["W310x24",24,305,101,6.7,5.6,42.7,280,328,1.16,42.5,25.7,"Bold"],["W310x21",21,303,101,5.7,5.1,37,244,287,0.983,29.4,21.7,"Bold"],["W250x167",167,289,265,31.8,19.2,300,2080,2430,98.8,6310,1630,"Not in table"],["W250x149",149,282,263,28.4,17.3,259,1840,2130,86.2,4510,1390,"Not in table"],["W250x131",131,275,261,25.1,15.4,221,1610,1850,74.5,3120,1160,"Not in table"],["W250x115",115,269,259,22.1,13.5,189,1410,1600,64.1,2130,976,"Not in table"],["W250x101",101,264,257,19.6,11.9,164,1240,1400,55.5,1490,829,"Standard"],["W250x89",89,260,256,17.3,10.7,143,1100,1230,48.4,1040,713,"Standard"],["W250x80",80,256,255,15.6,9.4,126,982,1090,43.1,757,623,"Standard"],["W250x73",73,253,254,14.2,8.6,113,891,985,38.8,575,553,"Standard"],["W250x67",67,257,204,15.7,8.9,104,806,901,22.2,625,324,"Standard"],["W250x58",58,252,203,13.5,8,87.3,693,770,18.8,409,268,"Standard"],["W250x49",49,247,202,11,7.4,70.6,572,633,15.1,241,211,"Standard"],["W250x45",45,266,148,13,7.6,71.1,534,602,7.03,261,113,"Standard"],["W250x39",39,262,147,11.2,6.6,60.1,459,513,5.94,169,93.4,"Standard"],["W250x33",33,258,146,9.1,6.1,48.9,379,424,4.73,98.5,73.2,"Standard"],["W250x28",28,260,102,10,6.4,40,307,353,1.78,96.7,27.7,"Standard"],["W250x25",25,257,102,8.4,6.1,34.2,266,307,1.49,65.2,23,"Standard"],["W250x22",22,254,102,6.9,5.8,28.9,227,263,1.23,43.4,18.7,"Standard"],["W250x18",18,251,101,5.3,4.8,22.4,179,207,0.913,22.4,13.8,"Bold"],["W200x100",100,229,210,23.7,14.5,113,989,1150,36.6,2090,386,"Standard"],["W200x86",86,222,209,20.6,13,94.7,853,981,31.4,1390,318,"Standard"],["W200x71",71,216,206,17.4,10.2,76.6,709,803,25.4,817,250,"Standard"],["W200x59",59,210,205,14.2,9.1,61.1,582,653,20.4,463,196,"Standard"],["W200x52",52,206,204,12.6,7.9,52.7,512,569,17.8,323,167,"Standard"],["W200x46",46,203,203,11,7.2,45.4,448,495,15.3,220,141,"Standard"],["W200x42",42,205,166,11.8,7.2,40.9,399,445,9,222,84,"Standard"],["W200x36",36,201,165,10.2,6.2,34.4,342,379,7.64,145,69.6,"Standard"],["W200x31",31,210,134,10.2,6.4,31.4,299,335,4.1,119,40.9,"Standard"],["W200x27",27,207,133,8.4,5.8,25.8,249,279,3.3,71.3,32.5,"Standard"],["W200x22",22,206,102,8,6.2,20,194,222,1.42,56.6,13.9,"Standard"],["W200x19",19,203,102,6.5,5.8,16.6,163,187,1.15,36.2,11.1,"Bold"],["W200x15",15,200,100,5.2,4.3,12.7,127,145,0.869,17.6,8.24,"Bold"],["W150x37",37,162,154,11.6,8.1,22.2,274,310,7.07,192,40,"Standard"],["W150x30",30,157,153,9.3,6.6,17.1,218,244,5.56,100,30.3,"Standard"],["W150x22",22,152,152,6.6,5.8,12,159,176,3.87,41.5,20.4,"Standard"],["W150x24",24,160,102,10.3,6.6,13.4,168,191,1.83,92.3,10.2,"Standard"],["W150x18",18,153,102,7.1,5.8,9.15,120,136,1.26,36.9,6.7,"Standard"],["W150x14",14,150,100,5.5,4.3,6.85,91.3,102,0.918,16.8,4.79,"Bold"],["W150x13",13,148,100,4.9,4.3,6.13,82.8,93,0.818,13.6,4.19,"Bold"],["W130x28",28,131,128,10.9,6.9,10.9,167,190,3.81,127,13.8,"Not in table"],["W130x24",24,127,127,9.1,6.1,8.79,138,156,3.11,76.2,10.8,"Not in table"],["W100x19",19,106,103,8.8,7.1,4.76,89.8,103,1.61,62.9,3.79,"Not in table"]];
+
+function selectBeam(inp) {
+  const num = (v) => (v === "" || v === null || v === undefined ? NaN : Number(v));
+  const span = num(inp.span), left = num(inp.leftJoist), right = num(inp.rightJoist);
+  const deadArea = num(inp.deadArea), varArea = num(inp.varArea);
+  const addDead = num(inp.addDead), addVar = num(inp.addVar);
+  const seven = [span, left, right, deadArea, varArea, addDead, addVar];
+  if (seven.some((v) => !Number.isFinite(v)) || span <= 0 || Math.min(left, right, deadArea, varArea, addDead, addVar) < 0)
+    return { error: "Check span and loads: enter a number in all seven fields (zero where not used)." };
+  const trib = (left + right) / 2;
+  const appliedD = trib * deadArea + addDead;
+  const Q = trib * varArea + addVar;
+  if (appliedD + Q <= 0 && inp.selfWeight !== "Add by section")
+    return { error: "Enter a positive applied load." };
+  if (!["Within loads", "Add by section"].includes(inp.selfWeight) ||
+      !["Continuous", "At spacing", "End supports"].includes(inp.bracing) ||
+      !["Conservative (1.00)", "UDL between supports (1.13)"].includes(inp.omega2))
+    return { error: "Pick the self-weight, bracing and moment-gradient options from the lists." };
+  const spanMm = span * 1000;
+  const braceSpacing = num(inp.braceSpacing);
+  if (inp.bracing === "At spacing" && (!Number.isFinite(braceSpacing) || braceSpacing <= 0 || braceSpacing > spanMm))
+    return { error: "Brace spacing must be a positive number of mm, no longer than the span." };
+  const opt = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
+  const maxDepth = opt(inp.maxDepth), maxWidth = opt(inp.maxWidth), maxMass = opt(inp.maxMass), deflCap = opt(inp.deflCap);
+  if ([maxDepth, maxWidth, maxMass].some((v) => v !== null && !(v > 0)))
+    return { error: "Enter a positive depth / width / mass limit or clear the cell." };
+  const names = new Set(SECTIONS.map((s) => s[0]));
+  const exclusions = [inp.exclude1, inp.exclude2, inp.exclude3].map((v) => (v || "").trim()).filter(Boolean);
+  if (exclusions.some((v) => !names.has(v)))
+    return { error: "Exclusions must be W-shapes from the list (or blank)." };
+  const varLim = num(inp.varDeflLimit), totLim = num(inp.totalDeflLimit);
+  if (!(varLim > 0) || !(totLim > 0) || (deflCap !== null && !(deflCap > 0)) ||
+      !["Whole mm", "Exact"].includes(inp.deflRounding))
+    return { error: "Check the deflection limits (L/n values > 0, cap blank or > 0, rounding option)." };
+  if (inp.deflRounding === "Whole mm" && spanMm < Math.max(varLim, totLim))
+    return { error: "With whole-mm rounding the allowable deflection rounds to zero. Use a longer span or Exact." };
+  const Fy = num(inp.Fy), E = num(inp.E), G = num(inp.G), phi = num(inp.phi), g = num(inp.g), kv = num(inp.kv);
+  if ([Fy, E, G, phi, g, kv].some((v) => !(v > 0)))
+    return { error: "Design constants must be positive numbers." };
+
+  const Lb = inp.bracing === "Continuous" ? 0 : inp.bracing === "End supports" ? spanMm : braceSpacing;
+  const omega2 = inp.bracing === "End supports" && inp.omega2.startsWith("UDL") ? 1.13 : 1;
+  const allowVar = inp.deflRounding === "Whole mm" ? Math.floor(spanMm / varLim) : spanMm / varLim;
+  const allowTot = Math.min(inp.deflRounding === "Whole mm" ? Math.floor(spanMm / totLim) : spanMm / totLim,
+                            deflCap === null ? 1e99 : deflCap);
+  const sqrtFy = Math.sqrt(Fy);
+
+  const rows = SECTIONS.map((s, i) => {
+    const [name, mass, d, b, t, w, Ix, Sx, Zx, Iy, J, Cw, style] = s;
+    const flangeRatio = b / 2 / t;
+    const flangeClass = flangeRatio <= 145 / sqrtFy ? 1 : flangeRatio <= 170 / sqrtFy ? 2 : flangeRatio <= 200 / sqrtFy ? 3 : 4;
+    const h = d - 2 * t, webRatio = h / w;
+    const webClass = webRatio <= 1100 / sqrtFy ? 1 : webRatio <= 1700 / sqrtFy ? 2 : webRatio <= 1900 / sqrtFy ? 3 : 4;
+    const sectionClass = Math.max(flangeClass, webClass);
+    const M0 = (sectionClass <= 2 ? Zx : Sx) * Fy / 1000;
+    const Mu = Lb > 0 ? (omega2 * Math.PI / Lb) *
+      Math.sqrt(E * Iy * 1e6 * G * J * 1e3 + Math.pow(Math.PI * E / Lb, 2) * Iy * 1e6 * Cw * 1e9) / 1e6 : null;
+    const Mr = sectionClass === 4 ? 0 : Lb === 0 ? phi * M0 :
+      Mu > 0.67 * M0 ? Math.min(1.15 * phi * M0 * (1 - 0.28 * M0 / Mu), phi * M0) : phi * Mu;
+    let Lu = null;
+    if (sectionClass !== 4) {
+      const a = Math.PI ** 2 * E * Iy * 1e6 * G * J * 1e3;
+      const c = Math.PI ** 4 * E ** 2 * Iy * 1e6 * Cw * 1e9;
+      Lu = 1 / Math.sqrt((-a + Math.sqrt(a * a + 4 * c * Math.pow(0.28 / (1 - 1 / 1.15) * M0 * 1e6, 2))) / (2 * c));
+    }
+    const Fs = webRatio <= 439 * Math.sqrt(kv / Fy) ? 0.66 * Fy :
+      webRatio <= 502 * Math.sqrt(kv / Fy) ? 290 * Math.sqrt(Fy * kv) / webRatio :
+      180000 * kv / (webRatio * webRatio);
+    const Vr = Fs * phi * d * w / 1000;
+    const D = appliedD + (inp.selfWeight === "Add by section" ? mass * g / 1000 : 0);
+    const wf = Math.max(1.4 * D, 1.25 * D + 1.5 * Q);
+    const Mf = wf * span * span / 8, Vf = wf * span / 2;
+    const deflVar = 5 * Q * spanMm ** 4 / (384 * E * Ix * 1e6);
+    const deflTot = 5 * (D + Q) * spanMm ** 4 / (384 * E * Ix * 1e6);
+    const ratios = { "Bending": Mr > 0 ? Mf / Mr : 999, "Shear": Vf / Vr,
+                     "Variable deflection": deflVar / allowVar, "Total deflection": deflTot / allowTot };
+    const governingRatio = Math.max(...Object.values(ratios));
+    const governingCheck = governingRatio === ratios["Bending"] ? "Bending" :
+      governingRatio === ratios["Shear"] ? "Shear" :
+      governingRatio === ratios["Variable deflection"] ? "Variable deflection" : "Total deflection";
+    const constraints = maxDepth !== null && d > maxDepth ? "Depth limit" :
+      maxWidth !== null && b > maxWidth ? "Width limit" :
+      maxMass !== null && mass > maxMass ? "Mass limit" :
+      exclusions.includes(name) ? "Excluded" : "Within limits";
+    const result = constraints !== "Within limits" ? constraints :
+      sectionClass === 4 ? "Class 4 - check manually" :
+      governingRatio <= 1 ? "Pass" : "Fail: " + governingCheck;
+    const rowNum = i + 5; // workbook row, used only as the ranking tie-breaker
+    return { name, mass, d, b, style, flangeClass, webClass, sectionClass, M0, Mu, Mr, Lu, Vr,
+             D, wf, Mf, Vf, deflVar, deflTot, ratios, governingRatio, governingCheck,
+             constraints, result,
+             keyLightest: result === "Pass" ? mass * 1e7 + d * 1000 + rowNum : null,
+             keyBold: result === "Pass" && style === "Bold" ? mass * 1e7 + d * 1000 + rowNum : null,
+             keyShallowest: result === "Pass" ? d * 1e7 + mass * 1000 + rowNum : null };
+  });
+
+  const rank = (key, n) => rows.filter((r) => r[key] !== null).sort((a, b) => a[key] - b[key]).slice(0, n);
+  return { derived: { trib, appliedD, Q, spanMm, Lb, omega2, allowVar, allowTot },
+           rows, passCount: rows.filter((r) => r.result === "Pass").length,
+           class4Count: rows.filter((r) => r.result.startsWith("Class 4")).length,
+           lightest: rank("keyLightest", 5), bold: rank("keyBold", 3), shallowest: rank("keyShallowest", 3) };
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { SECTIONS, selectBeam };
+
+if (typeof document !== "undefined") {
+  const $ = (id) => document.getElementById(id);
+  const fields = ["span","leftJoist","rightJoist","deadArea","varArea","addDead","addVar","selfWeight","bracing",
+    "braceSpacing","omega2","maxDepth","maxWidth","maxMass","exclude1","exclude2","exclude3","varDeflLimit",
+    "totalDeflLimit","deflCap","deflRounding","Fy","E","G","phi","g","kv"];
+  $("sectionList").innerHTML = SECTIONS.map((s) => `<option value="${s[0]}">`).join("");
+  const fmt = (v, n = 1) => v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toFixed(n);
+  let last = null;
+
+  function table(title, list) {
+    if (!list.length) return `<h3>${title}</h3><p class="note">No passing section in this list.</p>`;
+    const body = list.map((r) => `<tr><td><strong>${r.name}</strong></td><td>${fmt(r.mass,0)}</td><td>${fmt(r.d,0)}</td>
+      <td>${r.style}</td><td>${r.governingCheck}</td><td>${fmt(r.Mr)}</td><td>${fmt(r.Mf)}</td>
+      <td class="${r.governingRatio > 0.9 ? "util-warn" : "util-good"}">${fmt(r.governingRatio,3)}</td>
+      <td>${fmt(r.deflTot)}</td></tr>`).join("");
+    return `<h3>${title}</h3><div class="tablewrap"><table><thead><tr><th>Section</th><th>Mass kg/m</th>
+      <th>Depth mm</th><th>Table style</th><th>Governing check</th><th>Mr kN·m</th><th>Mf kN·m</th>
+      <th>Utilization</th><th>δ total mm</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  function detail(name) {
+    if (!last || last.error) { $("detail").innerHTML = ""; return; }
+    const r = name ? last.rows.find((x) => x.name === name.trim()) : last.lightest[0];
+    if (!r) { $("detail").innerHTML = `<p class="error">That section is not in the list, or nothing passes.</p>`; return; }
+    $("detail").innerHTML = `<div class="kpis" style="margin-top:12px">
+      <div class="kpi"><b>${r.name}</b><span>${fmt(r.mass,0)} kg/m · ${fmt(r.d,0)} mm deep · class ${r.sectionClass}</span></div>
+      <div class="kpi"><b>${fmt(r.Mr)} / ${fmt(r.Mf)}</b><span>Mr / Mf kN·m · ratio ${fmt(r.ratios["Bending"],3)}</span></div>
+      <div class="kpi"><b>${fmt(r.Vr,0)} / ${fmt(r.Vf,0)}</b><span>Vr / Vf kN · ratio ${fmt(r.ratios["Shear"],3)}</span></div>
+      <div class="kpi"><b>${fmt(r.deflVar)} / ${fmt(last.derived.allowVar,0)}</b><span>δ variable / allowable mm · ratio ${fmt(r.ratios["Variable deflection"],3)}</span></div>
+      <div class="kpi"><b>${fmt(r.deflTot)} / ${fmt(last.derived.allowTot,0)}</b><span>δ total / allowable mm · ratio ${fmt(r.ratios["Total deflection"],3)}</span></div>
+      <div class="kpi"><b>${r.Lu === null ? "n/a" : fmt(r.Lu,0) + " mm"}</b><span>Lu (ω2 = 1) · governing: ${r.governingCheck} · ${r.result}</span></div></div>`;
+  }
+
+  function run() {
+    const inp = {}; fields.forEach((f) => inp[f] = $(f).value);
+    last = selectBeam(inp);
+    if (last.error) {
+      $("message").innerHTML = `<span class="error">${last.error}</span>`;
+      $("kpis").innerHTML = ""; $("results").innerHTML = ""; $("detail").innerHTML = ""; return;
+    }
+    const d = last.derived;
+    $("message").innerHTML = last.passCount
+      ? `<span class="ok">${last.passCount} of 283 W-shapes pass.</span>`
+      : `<span class="error">No W-shape passes all checks and limits.</span>`;
+    $("kpis").innerHTML = `
+      <div class="kpi"><b>${fmt(d.trib,2)} m</b><span>Tributary width</span></div>
+      <div class="kpi"><b>${fmt(d.appliedD,2)} kN/m</b><span>Applied dead D (before beam weight)</span></div>
+      <div class="kpi"><b>${fmt(d.Q,2)} kN/m</b><span>Variable Q</span></div>
+      <div class="kpi"><b>${fmt(d.Lb,0)} mm</b><span>Lb used for Mr (0 = continuous)</span></div>
+      <div class="kpi"><b>${fmt(d.omega2,2)}</b><span>ω2 used</span></div>
+      <div class="kpi"><b>${fmt(d.allowVar,0)} / ${fmt(d.allowTot,0)} mm</b><span>Allowable δ variable / total</span></div>`;
+    $("results").innerHTML =
+      table("Lightest passing sections (least steel, within your limits)", last.lightest) +
+      table("Lightest among sections printed bold in the CISC selection table (availability hint)", last.bold) +
+      table("Shallowest passing sections (least floor depth)", last.shallowest);
+    detail($("checkSection").value);
+  }
+
+  const presets = {
+    workbook: { span:6.25,leftJoist:0,rightJoist:0,deadArea:0,varArea:0,addDead:12.3,addVar:17.4,
+      selfWeight:"Within loads",bracing:"End supports",braceSpacing:"",omega2:"Conservative (1.00)",
+      maxDepth:259,maxWidth:"",maxMass:"",exclude1:"",exclude2:"",exclude3:"",varDeflLimit:360,totalDeflLimit:240,deflCap:"",deflRounding:"Whole mm" },
+    light: { span:4.5,leftJoist:3,rightJoist:3,deadArea:1.2,varArea:1.9,addDead:0,addVar:0,
+      selfWeight:"Add by section",bracing:"Continuous",braceSpacing:"",omega2:"Conservative (1.00)",
+      maxDepth:"",maxWidth:"",maxMass:"",exclude1:"",exclude2:"",exclude3:"",varDeflLimit:360,totalDeflLimit:240,deflCap:"",deflRounding:"Whole mm" },
+    heavy: { span:9,leftJoist:6,rightJoist:6,deadArea:3.5,varArea:4.8,addDead:5,addVar:0,
+      selfWeight:"Add by section",bracing:"At spacing",braceSpacing:1500,omega2:"Conservative (1.00)",
+      maxDepth:"",maxWidth:"",maxMass:"",exclude1:"",exclude2:"",exclude3:"",varDeflLimit:360,totalDeflLimit:240,deflCap:"",deflRounding:"Whole mm" },
+    deflection: { span:10,leftJoist:4,rightJoist:4,deadArea:1.0,varArea:2.4,addDead:0,addVar:0,
+      selfWeight:"Add by section",bracing:"Continuous",braceSpacing:"",omega2:"Conservative (1.00)",
+      maxDepth:"",maxWidth:"",maxMass:"",exclude1:"",exclude2:"",exclude3:"",varDeflLimit:360,totalDeflLimit:240,deflCap:"",deflRounding:"Whole mm" }
+  };
+  document.querySelectorAll("[data-preset]").forEach((btn) => btn.addEventListener("click", () => {
+    const p = presets[btn.dataset.preset];
+    Object.entries(p).forEach(([k, v]) => $(k).value = v);
+    $("checkSection").value = ""; run();
+  }));
+  $("run").addEventListener("click", run);
+  $("checkBtn").addEventListener("click", () => detail($("checkSection").value));
+  fields.forEach((f) => $(f).addEventListener("change", run));
+  run();
+}
+</script>
+</body>
+</html>

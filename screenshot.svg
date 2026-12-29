@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Steel Beam Selector web tool showing the workbook example result: W250x80 passes, governing ratio 0.901 on total deflection">
+  <rect width="1200" height="675" fill="#f4f7f9"/>
+  <rect width="1200" height="150" fill="#102a43"/>
+  <text x="60" y="68" font-family="system-ui,sans-serif" font-size="44" font-weight="700" fill="#ffffff">Steel Beam Selector</text>
+  <text x="60" y="108" font-family="system-ui,sans-serif" font-size="21" fill="#cfe0ee">All 283 Canadian W-shapes checked live per CSA S16</text>
+  <rect x="60" y="180" width="1080" height="150" rx="14" fill="#ffffff" stroke="#d8e0e7"/>
+  <text x="90" y="222" font-family="system-ui,sans-serif" font-size="20" font-weight="700" fill="#17202a">Workbook example inputs</text>
+  <text x="90" y="262" font-family="system-ui,sans-serif" font-size="20" fill="#5b6b7a">Span 6.25 m · Dead UDL 12.3 kN/m · Variable UDL 17.4 kN/m</text>
+  <text x="90" y="298" font-family="system-ui,sans-serif" font-size="20" fill="#5b6b7a">Bracing at end supports · Max depth 259 mm · L/360 and L/240</text>
+  <rect x="60" y="356" width="1080" height="220" rx="14" fill="#ffffff" stroke="#d8e0e7"/>
+  <text x="90" y="400" font-family="system-ui,sans-serif" font-size="20" font-weight="700" fill="#137547">1 of 283 W-shapes passes every check and limit</text>
+  <text x="90" y="468" font-family="system-ui,sans-serif" font-size="54" font-weight="800" fill="#17202a">W250x80</text>
+  <text x="420" y="468" font-family="system-ui,sans-serif" font-size="22" fill="#5b6b7a">80 kg/m · 256 mm deep · Class 2</text>
+  <text x="90" y="522" font-family="system-ui,sans-serif" font-size="21" fill="#17202a">Mr 296.5 kN·m vs Mf 202.5 kN·m · δ total 23.4 / 26 mm</text>
+  <text x="90" y="554" font-family="system-ui,sans-serif" font-size="21" fill="#9a6700">Governing: total deflection, ratio 0.901</text>
+  <text x="60" y="630" font-family="system-ui,sans-serif" font-size="18" fill="#5b6b7a">Free learning tool for architectural and structural technology students · massihya.github.io/steel-beam-selector</text>
+</svg>
